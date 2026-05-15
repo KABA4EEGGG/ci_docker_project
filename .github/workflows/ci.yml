@@ -1,0 +1,48 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4 # Обновлено до v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5 # Обновлено до v5
+        with:
+          python-version: '3.9'
+          cache: 'pip' # Включает встроенное кэширование зависимостей
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest
+
+      - name: Run tests
+        run: pytest
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4 # Обновлено до v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3 # Включает продвинутое кэширование Docker
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v5 # Официальный экшен для сборки
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false # Поменяйте на true, если решите пушить в реестр
+          tags: myapp:latest
+          cache-from: type=gha # Кэширование слоев Docker прямо в GitHub Actions
+          cache-to: type=gha,mode=max
